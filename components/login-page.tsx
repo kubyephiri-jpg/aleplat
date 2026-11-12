@@ -57,7 +57,7 @@ export function LoginPage({ onLoginSuccess, onSignUp }: LoginPageProps) {
   const isFormValid = email.length > 0 && password.length > 0
 
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-black">
+    <div className="relative min-h-app w-full overflow-hidden bg-black">
       <video
         ref={videoRef}
         src="/videos/bike_droplets.mp4"
@@ -71,7 +71,7 @@ export function LoginPage({ onLoginSuccess, onSignUp }: LoginPageProps) {
       />
 
       {/* Content Container */}
-      <div className="relative z-10 min-h-dvh flex items-center justify-center p-4">
+      <div className="relative z-10 min-h-app flex items-center justify-center p-4">
         {/* Glass Card - dark blue with subtle blur */}
         <div 
           className="w-full max-w-sm rounded-3xl p-6 shadow-2xl"

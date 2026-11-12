@@ -47,6 +47,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        {/* Old Android WebViews do not know dvh. Keep the real window height in --app-h. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){function s(){document.documentElement.style.setProperty('--app-h',window.innerHeight+'px')}s();window.addEventListener('resize',s);window.addEventListener('orientationchange',s)})()",
+          }}
+        />
+      </head>
       <body className={`${inter.variable} font-sans antialiased`}>
         {children}
         <Analytics />

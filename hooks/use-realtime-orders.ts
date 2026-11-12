@@ -76,7 +76,7 @@ export function useRealtimeOrders(storeId: string | null): UseRealtimeOrdersRetu
       }
       previousOrdersRef.current = new Map(orders.map((order) => [order.id, order]))
       const activeOrders = orders.filter((order) => order.status !== "cancelled")
-      setCancelledOrders(orders.filter((order) => order.status === "cancelled")); setPendingOrders(activeOrders.filter((order) => ["pending", "new"].includes(order.status))); setAcceptedOrders(activeOrders.filter((order) => ["accepted", "preparing", "ready_for_pickup"].includes(order.status) && !order.driverStatus)); setCompletedOrders(activeOrders.filter((order) => isOrderCompleted(order.status))); setAllOrders(activeOrders); setIsLoading(false); initializedRef.current = true
+      setCancelledOrders(orders.filter((order) => order.status === "cancelled")); setPendingOrders(activeOrders.filter((order) => ["pending", "new"].includes(order.status))); setAcceptedOrders(activeOrders.filter((order) => ["accepted", "preparing", "ready_for_pickup"].includes(order.status) && (!order.driverStatus || ["waiting", "searching", "no_driver_found"].includes(order.driverStatus)))); setCompletedOrders(activeOrders.filter((order) => isOrderCompleted(order.status))); setAllOrders(activeOrders); setIsLoading(false); initializedRef.current = true
     }, (err) => { console.error("Error listening to orders:", err); setError(err.message); setIsLoading(false) })
   }, [storeId])
 
@@ -90,7 +90,9 @@ export function useRealtimeOrders(storeId: string | null): UseRealtimeOrdersRetu
   }, [pendingOrders.length])
 
   useEffect(() => {
-    const tracked = [...pendingOrders, ...acceptedOrders].sort(byOldest)
+    // The popup stays on screen until the store taps "Ready for pickup":
+    // only pending + accepted/preparing orders belong in it (not ready_for_pickup).
+    const tracked = [...pendingOrders, ...acceptedOrders.filter((order) => order.status !== "ready_for_pickup")].sort(byOldest)
     setClosingIds((ids) => {
       const next = new Set([...ids].filter((id) => tracked.some((order) => order.id === id)))
       return next.size === ids.size ? ids : next

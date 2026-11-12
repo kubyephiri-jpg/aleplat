@@ -15,7 +15,7 @@ export function WelcomePage({ onSignIn, onSignUp }: WelcomePageProps) {
   }, [])
 
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-black">
+    <div className="relative min-h-app w-full overflow-hidden bg-black">
       {/* Background Video - warm rainy street scene */}
       <video
         ref={videoRef}
@@ -30,7 +30,7 @@ export function WelcomePage({ onSignIn, onSignUp }: WelcomePageProps) {
       />
 
       {/* Content Container */}
-      <div className="relative z-10 min-h-dvh flex items-center justify-center p-4">
+      <div className="relative z-10 min-h-app flex items-center justify-center p-4">
         {/* Glass Card - warm tone with subtle blur */}
         <div 
           className="w-full max-w-sm rounded-3xl p-8 shadow-2xl"

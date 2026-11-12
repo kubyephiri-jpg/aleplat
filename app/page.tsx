@@ -445,7 +445,7 @@ export default function MerchantApp() {
   // Show loading state while checking auth
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-dvh w-full bg-background">
+      <div className="flex items-center justify-center h-app w-full bg-background">
         <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
       </div>
     )
@@ -484,7 +484,7 @@ export default function MerchantApp() {
   // Show main dashboard app
   return (
     <CallProvider>
-      <div className="flex flex-col h-dvh w-full max-w-[1200px] mx-auto bg-background">
+      <div className="flex flex-col h-app w-full max-w-[1200px] mx-auto bg-background">
         <Toaster />
         <CallOverlay />
         <NativeCallsBoot onOpenOrders={() => setActivePage("orders")} />

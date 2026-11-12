@@ -279,7 +279,7 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
   }, [])
 
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-black">
+    <div className="relative min-h-app w-full overflow-hidden bg-black">
       {/* Background Video */}
       <video
         ref={videoRef}
@@ -294,7 +294,7 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
       />
 
       {/* Content Container */}
-      <div className="relative z-10 min-h-dvh flex items-center justify-center p-4">
+      <div className="relative z-10 min-h-app flex items-center justify-center p-4">
         {/* Glass Card - subtle blur to show water droplets */}
         <div
           className="w-full max-w-sm rounded-3xl p-6 shadow-2xl"
