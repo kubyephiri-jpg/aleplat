@@ -1,8 +1,9 @@
 "use client"
 
+import { normalizeCoords, resolveAddressCoords } from "@/lib/address-service"
 import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import { onAuthStateChanged, signOut, type User } from "firebase/auth"
-import { doc, collection, getDocs, deleteDoc, onSnapshot, type DocumentSnapshot } from "firebase/firestore"
+import { doc, collection, getDocs, deleteDoc, onSnapshot, setDoc, type DocumentSnapshot } from "firebase/firestore"
 import { auth, db } from "@/lib/firebase"
 import { WelcomePage } from "@/components/welcome-page"
 import { LoginPage } from "@/components/login-page"
@@ -92,6 +93,13 @@ export default function MerchantApp() {
       })
       if (storeDoc.exists()) {
         const data = storeDoc.data()
+
+        // Older stores were saved without lat/lng: look the address up once and save it.
+        if (!normalizeCoords(data.location) && typeof data.address === "string" && data.address.trim()) {
+          void resolveAddressCoords(data.address, null).then((c) => {
+            if (c) void setDoc(doc(db, "stores", uid), { location: { lat: c.lat, lng: c.lng, latitude: c.lat, longitude: c.lng } }, { merge: true }).catch(() => {})
+          }).catch(() => {})
+        }
         
         // Fetch products from subcollection
         const productsSnapshot = await getDocs(collection(db, "stores", uid, "products"))
@@ -146,7 +154,7 @@ export default function MerchantApp() {
             address: data.address || "",
             phone: data.phone || "",
             logo: data.logo || "",
-            storeLocation: data.location || null,
+            storeLocation: normalizeCoords(data.location),
           },
           openingHours: openingHoursArray,
           products: productsFromFirestore, // Always use Firestore products (empty array is valid)

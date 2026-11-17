@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import { ChevronLeft, Upload, MapPin, Phone, Loader2 } from "lucide-react"
-import { isAddressSearchConfigured, reverseGeocode, searchAddress, type AddressSuggestion } from "@/lib/address-service"
+import { isAddressSearchConfigured, normalizeCoords, resolveAddressCoords, reverseGeocode, searchAddress, type AddressSuggestion } from "@/lib/address-service"
 import { doc, setDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { uploadStoreLogo } from "@/lib/cloudinary"
@@ -19,7 +19,7 @@ export function StoreInfoPage({ storeInfo, storeId, onBack, onSave }: StoreInfoP
   const [logo, setLogo] = useState(storeInfo.logo || "")
   const [name, setName] = useState(storeInfo.name || "")
   const [address, setAddress] = useState(storeInfo.address || "")
-  const [addressCoords, setAddressCoords] = useState(storeInfo.storeLocation || null)
+  const [addressCoords, setAddressCoords] = useState(normalizeCoords(storeInfo.storeLocation))
   const [addressPlaceId, setAddressPlaceId] = useState<string | null>(null)
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([])
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false)
@@ -123,7 +123,8 @@ export function StoreInfoPage({ storeInfo, storeId, onBack, onSave }: StoreInfoP
         try {
           logoUrl = await uploadStoreLogo(logoFile, storeId)
         } catch (uploadError) {
-          setError("Failed to upload logo. Please try again.")
+          console.error("Logo upload failed:", uploadError)
+          setError(`Failed to upload logo: ${uploadError instanceof Error ? uploadError.message : "please try again"}`)
           setIsSaving(false)
           setIsUploading(false)
           return
@@ -131,12 +132,20 @@ export function StoreInfoPage({ storeInfo, storeId, onBack, onSave }: StoreInfoP
         setIsUploading(false)
       }
 
+      // Make sure we always have lat/lng for the address (look it up if it was typed by hand)
+      const finalCoords = await resolveAddressCoords(address, addressCoords)
+      if (!finalCoords) {
+        setError("We could not find that address. Pick one from the suggestions or tap Use my current location.")
+        setIsSaving(false)
+        return
+      }
+
       // Save to Firestore
       await setDoc(doc(db, "stores", storeId), {
         logo: logoUrl,
         storeName: name.trim(),
         address: address.trim(),
-        location: addressCoords ? { latitude: addressCoords.lat, longitude: addressCoords.lng } : null,
+        location: { lat: finalCoords.lat, lng: finalCoords.lng, latitude: finalCoords.lat, longitude: finalCoords.lng },
         addressPlaceId: addressPlaceId || null,
         phone: phone.trim(),
       }, { merge: true })
@@ -146,7 +155,7 @@ export function StoreInfoPage({ storeInfo, storeId, onBack, onSave }: StoreInfoP
         name: name.trim(),
         address: address.trim(),
         phone: phone.trim(),
-        storeLocation: addressCoords,
+        storeLocation: finalCoords,
       })
     } catch (err) {
       console.error("Error saving store info:", err)

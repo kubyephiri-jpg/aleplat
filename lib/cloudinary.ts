@@ -18,35 +18,77 @@ export interface CloudinaryUploadResult {
   format: string
 }
 
+// Shrinks big phone photos (max 1600px, JPEG) before upload: avoids size-limit errors and is much
+// faster on mobile data. Falls back to the original file if anything goes wrong.
+async function shrinkImage(file: File): Promise<File | Blob> {
+  try {
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || file.type === "image/gif") return file
+    const bitmapUrl = URL.createObjectURL(file)
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image()
+      i.onload = () => resolve(i)
+      i.onerror = () => reject(new Error("decode"))
+      i.src = bitmapUrl
+    })
+    URL.revokeObjectURL(bitmapUrl)
+    const max = 1600
+    const scale = Math.min(1, max / Math.max(img.width, img.height))
+    if (scale === 1 && file.size < 1_500_000) return file
+    const canvas = document.createElement("canvas")
+    canvas.width = Math.round(img.width * scale)
+    canvas.height = Math.round(img.height * scale)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return file
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85))
+    return blob && blob.size < file.size ? blob : file
+  } catch {
+    return file
+  }
+}
+
+async function postToCloudinary(
+  file: File | Blob,
+  fileName: string,
+  options: CloudinaryUploadOptions,
+  simple: boolean,
+): Promise<Response> {
+  const formData = new FormData()
+  formData.append("file", file, fileName)
+  formData.append("upload_preset", options.preset)
+  if (!simple) {
+    formData.append("folder", options.folder)
+    const context: string[] = []
+    if (options.storeId) context.push(`storeId=${options.storeId}`)
+    if (options.productId) context.push(`productId=${options.productId}`)
+    if (context.length) formData.append("context", context.join("|"))
+  }
+  return fetch(CLOUDINARY_UPLOAD_URL, { method: "POST", body: formData })
+}
+
 export async function uploadToCloudinary(
   file: File,
   options: CloudinaryUploadOptions
 ): Promise<CloudinaryUploadResult> {
-  const formData = new FormData()
-  formData.append("file", file)
-  formData.append("upload_preset", options.preset)
-  formData.append("folder", options.folder)
-  
-  // Add metadata context if provided
-  if (options.storeId || options.productId) {
-    const context: string[] = []
-    if (options.storeId) context.push(`storeId=${options.storeId}`)
-    if (options.productId) context.push(`productId=${options.productId}`)
-    formData.append("context", context.join("|"))
-  }
+  const prepared = await shrinkImage(file)
+  const name = file.name || "upload.jpg"
 
-  const response = await fetch(CLOUDINARY_UPLOAD_URL, {
-    method: "POST",
-    body: formData,
-  })
+  // First try with folder + context; if Cloudinary refuses those for this preset, retry with
+  // only the preset so a stricter preset still works.
+  let response = await postToCloudinary(prepared, name, options, false)
+  if (!response.ok) {
+    const firstError = await response.clone().json().catch(() => ({}))
+    console.warn("Cloudinary upload failed, retrying with preset only:", firstError?.error?.message)
+    response = await postToCloudinary(prepared, name, options, true)
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}))
-    throw new Error(errorData.error?.message || "Failed to upload image to Cloudinary")
+    throw new Error(errorData.error?.message || `Cloudinary upload failed (${response.status})`)
   }
 
   const data = await response.json()
-  
+
   return {
     secure_url: data.secure_url,
     public_id: data.public_id,

@@ -135,7 +135,8 @@ export function AddProductPage({ product, storeId, storeName, storeAddress, stor
             : current
           ))).filter(Boolean)
         } catch (uploadError) {
-          setError("Failed to upload image. Please try again.")
+          console.error("Image upload failed:", uploadError)
+          setError(`Failed to upload image: ${uploadError instanceof Error ? uploadError.message : "please try again"}`)
           setIsSaving(false)
           setIsUploading(false)
           return
@@ -150,7 +151,8 @@ export function AddProductPage({ product, storeId, storeName, storeAddress, stor
         try {
           imageUrl = await uploadProductImage(imageFile, storeId, productId)
         } catch (uploadError) {
-          setError("Failed to upload image. Please try again.")
+          console.error("Image upload failed:", uploadError)
+          setError(`Failed to upload image: ${uploadError instanceof Error ? uploadError.message : "please try again"}`)
           setIsSaving(false)
           setIsUploading(false)
           return

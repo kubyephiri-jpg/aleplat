@@ -76,3 +76,32 @@ export async function searchAddress(query: string): Promise<AddressSuggestion[]>
     return []
   }
 }
+
+// Accepts {lat,lng} or {latitude,longitude} (what Firestore stores); returns null for anything unusable.
+export function normalizeCoords(v: unknown): { lat: number; lng: number } | null {
+  const o = v as { lat?: unknown; lng?: unknown; latitude?: unknown; longitude?: unknown } | null | undefined
+  if (!o) return null
+  const lat = Number(o.lat ?? o.latitude)
+  const lng = Number(o.lng ?? o.longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
+  if (lat === 0 && lng === 0) return null
+  return { lat, lng }
+}
+
+// Guarantees we have lat/lng for an address: use the known coordinates, otherwise look the typed
+// address up. Returns null only when the address truly cannot be found.
+export async function resolveAddressCoords(
+  address: string,
+  coords: { lat: number; lng: number } | null | undefined,
+): Promise<{ lat: number; lng: number } | null> {
+  const known = normalizeCoords(coords)
+  if (known) return known
+  const text = (address || "").trim()
+  if (text.length < 3) return null
+  const results = await searchAddress(text)
+  for (const r of results) {
+    const c = normalizeCoords(r.coordinates)
+    if (c) return c
+  }
+  return null
+}

@@ -5,7 +5,7 @@ import { Mail, Lock, Phone, Search, ChevronLeft, User, Store, MapPin } from "luc
 import { createUserWithEmailAndPassword } from "firebase/auth"
 import { doc, setDoc, serverTimestamp } from "firebase/firestore"
 import { auth, db } from "@/lib/firebase"
-import { isAddressSearchConfigured, reverseGeocode, searchAddress, type AddressSuggestion } from "@/lib/address-service"
+import { isAddressSearchConfigured, normalizeCoords, resolveAddressCoords, reverseGeocode, searchAddress, type AddressSuggestion } from "@/lib/address-service"
 interface SignupPageProps {
   onSignupSuccess: (userData: {
     uid: string
@@ -191,7 +191,7 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
 
   const handleSelectAddress = useCallback((suggestion: AddressSuggestion) => {
     setAddress(suggestion.fullAddress)
-    setAddressCoords(suggestion.coordinates || null)
+    setAddressCoords(normalizeCoords(suggestion.coordinates))
     setAddressPlaceId(suggestion.placeId || suggestion.id)
     setShowAddressSuggestions(false)
   }, [])
@@ -201,6 +201,14 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
     if (!validateStep2()) return
 
     setIsLoading(true)
+
+    // Always save lat/lng: use the picked address, or look up the typed one.
+    const finalCoords = await resolveAddressCoords(address, addressCoords)
+    if (!finalCoords) {
+      setError("We could not find that address. Pick one from the suggestions or tap Use my current location.")
+      setIsLoading(false)
+      return
+    }
 
     const savedFirstName = capitalizeWords(firstName)
     const savedSurname = capitalizeWords(surname)
@@ -220,10 +228,13 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
         phone: `+26${phone}`,
         email,
         address,
-        location: addressCoords ? {
-          latitude: addressCoords.lat,
-          longitude: addressCoords.lng,
-        } : null,
+        // both spellings: the client app reads lat/lng, older code reads latitude/longitude
+        location: {
+          lat: finalCoords.lat,
+          lng: finalCoords.lng,
+          latitude: finalCoords.lat,
+          longitude: finalCoords.lng,
+        },
         addressPlaceId: addressPlaceId || null,
         rating: 0,
         reviewCount: 0,
