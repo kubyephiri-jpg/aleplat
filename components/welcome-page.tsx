@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { NO_POSTER } from "@/lib/video-poster"
 
 interface WelcomePageProps {
   onSignIn: () => void
@@ -24,6 +25,7 @@ export function WelcomePage({ onSignIn, onSignUp }: WelcomePageProps) {
         loop
         muted
         playsInline
+        poster={NO_POSTER}
         preload="auto"
         onError={(event) => console.warn("Background video failed to load", event.currentTarget.src)}
         className="absolute inset-0 z-0 size-full object-cover object-center"

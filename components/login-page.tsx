@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react"
 import { Mail, Lock, Bike } from "lucide-react"
 import { signInWithEmailAndPassword } from "firebase/auth"
 import { auth } from "@/lib/firebase"
+import { NO_POSTER } from "@/lib/video-poster"
 
 interface LoginPageProps {
   onLoginSuccess: () => void
@@ -65,6 +66,7 @@ export function LoginPage({ onLoginSuccess, onSignUp }: LoginPageProps) {
         loop
         muted
         playsInline
+        poster={NO_POSTER}
         preload="auto"
         onError={(event) => console.warn("Background video failed to load", event.currentTarget.src)}
         className="absolute inset-0 z-0 size-full object-cover object-center"

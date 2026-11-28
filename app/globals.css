@@ -67,3 +67,15 @@
 /* Height helpers that also work on old Android WebViews (no dvh support) */
 .h-app { height: 100vh; height: var(--app-h, 100vh); }
 .min-h-app { min-height: 100vh; min-height: var(--app-h, 100vh); }
+
+/* Never show the Android/Chrome built-in play button or controls on our background videos */
+video::-webkit-media-controls,
+video::-webkit-media-controls-panel,
+video::-webkit-media-controls-play-button,
+video::-webkit-media-controls-start-playback-button,
+video::-webkit-media-controls-overlay-play-button,
+video::-webkit-media-controls-overlay-enclosure {
+  display: none !important;
+  opacity: 0 !important;
+  -webkit-appearance: none;
+}

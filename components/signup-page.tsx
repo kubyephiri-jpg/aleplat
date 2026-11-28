@@ -6,6 +6,7 @@ import { createUserWithEmailAndPassword } from "firebase/auth"
 import { doc, setDoc, serverTimestamp } from "firebase/firestore"
 import { auth, db } from "@/lib/firebase"
 import { isAddressSearchConfigured, normalizeCoords, resolveAddressCoords, reverseGeocode, searchAddress, type AddressSuggestion } from "@/lib/address-service"
+import { NO_POSTER } from "@/lib/video-poster"
 interface SignupPageProps {
   onSignupSuccess: (userData: {
     uid: string
@@ -299,6 +300,7 @@ export function SignupPage({ onSignupSuccess, onSignIn }: SignupPageProps) {
         loop
         muted
         playsInline
+        poster={NO_POSTER}
         preload="auto"
         onError={(event) => console.warn("Background video failed to load", event.currentTarget.src)}
         className="absolute inset-0 z-0 size-full object-cover object-center"
